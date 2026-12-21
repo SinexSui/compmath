@@ -1,0 +1,31 @@
+\begin{tabular}{@{}llllrlll@{}}
+\toprule
+Problem & Method & Start & Root & Iter. & Final step & Residual & Status \\
+\midrule
+P1 & Bisection & [1.5, 5] & 2.99999999942 & 32 & 8.149e-10 & 2.910e-09 & converged \\
+P1 & False position & [1.5, 5] & 2.99999999882 & 43 & 7.373e-10 & 5.899e-09 & converged \\
+P1 & Fixed-point & x0=4.2 & 3 & 7 & 2.665e-15 & 7.105e-15 & converged \\
+P1 & Secant & 1.5, 5 & 3 & 8 & 3.662e-10 & 0 & converged \\
+P1 & Newton & x0=4.2 & 3 & 6 & 2.568e-12 & 2.132e-14 & converged \\
+P1 & M\"uller & 1.5, 3.25, 5 & 3 & 6 & 7.372e-14 & 0 & converged \\
+P1 & M\"uller (extra) & 4, 5, 6 & $2 - 2\,i$ & 9 & 3.180e-11 & 0 & converged \\
+P2 & Bisection & [0, 1] & 0.168915973045 & 30 & 9.313e-10 & 2.654e-09 & converged \\
+P2 & False position & [0, 1] & 0.168915973502 & 6 & 2.253e-10 & 1.702e-11 & converged \\
+P2 & Fixed-point & x0=0.5 & 0.168915973473 & 13 & 1.814e-10 & 1.532e-10 & converged \\
+P2 & Secant & 0, 1 & 0.168915973499 & 5 & 7.895e-12 & 0 & converged \\
+P2 & Newton & x0=0.5 & 0.168915973499 & 4 & 7.390e-13 & 0 & converged \\
+P2 & M\"uller & 0, 0.5, 1 & 0.168915973499 & 4 & 6.522e-11 & 1.110e-16 & converged \\
+P3 & Bisection & [4, 6.5] & 5.00000000035 & 32 & 5.821e-10 & 4.260e-29 & converged \\
+P3 & False position & [4, 6.5] & 4.92910770855 & 200 & 1.670e-04 & 3.563e-04 & max\_iter \\
+P3 & Fixed-point & x0=6.5 & -1.01997411677e+18 & 5 & -- & 1.061e+54 & diverged \\
+P3 & Secant & 4, 6.5 & 4.9999999976 & 69 & 7.783e-10 & 1.377e-26 & converged \\
+P3 & Newton & x0=6.5 & 5.00000000157 & 51 & 7.842e-10 & 3.858e-27 & converged \\
+P3 & M\"uller & 4, 5.25, 6.5 & $5.00000000004 + 1.943e-09\,i$ & 64 & 9.183e-10 & 7.342e-27 & converged \\
+P4 & Bisection & [-2, 8] & 1.99999999965 & 34 & 5.821e-10 & 3.492e-10 & converged \\
+P4 & False position & [-2, 8] & 2 & 7 & 4.441e-16 & 0 & converged \\
+P4 & Fixed-point & x0=0 & 2 & 5 & 1.010e-09 & 0 & converged \\
+P4 & Secant & -2, 8 & 2 & 12 & 9.637e-14 & 0 & converged \\
+P4 & Newton & x0=0 & -8.59076667195e+20 & 6 & -- & 1.571e+00 & diverged \\
+P4 & M\"uller & -2, 3.0, 8 & 5.44012298849e+13 & 12 & -- & 1.571e+00 & diverged \\
+\bottomrule
+\end{tabular}

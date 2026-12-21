@@ -1,0 +1,241 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\newcommand{\cell}[3]{\begin{tabular}[c]{@{}c@{}}#1\\[-1pt]\scriptsize #2\\[-1pt]\scriptsize\textsf{#3}\end{tabular}}
+
+\begin{document}
+
+\begin{center}
+{\large Computational Mathematics --- Assignment 1}\\[4pt]
+{\LARGE\bfseries Finding Roots Numerically}\\[8pt]
+Team tag: \textbf{MCS 2502 T5} \quad$\cdot$\quad Problem set: \textbf{E} \quad$\cdot$\quad Research pair: \textbf{Newton / Bisection}\\[3pt]
+Bazarbayev Temirlan \quad and \quad Khalelov Adilkhan\\[2pt]
+December 2026
+\end{center}
+
+\section{Problems and set-up}
+
+All six methods were written in Python by hand (one file per method). \texttt{run\_all.py} runs all 25 runs and writes \texttt{results.csv} (one row per run) and \texttt{steps.csv} (every step, used for the plots). Library solvers (\texttt{scipy.optimize.brentq}, \texttt{numpy.roots}) are used only in \texttt{verify.py} to check our roots (Appendix~B).
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+ & $f(x)$ & $g(x)$ (fixed point) & $[a,b]$ & $x_0$ & exact root(s) \\
+\midrule
+P1 & $x^3-7x^2+20x-24$ & $x-f(x)/5$ & $[1.5,\,5]$ & $4.2$ & $3,\ 2\pm 2i$ \\
+P2 & $e^{-x}-5x$ & $e^{-x}/5$ & $[0,\,1]$ & $0.5$ & $0.168915973499\ldots$ \\
+P3 & $(x-5)^3$ & $x-f(x)$ & $[4,\,6.5]$ & $6.5$ & $5$ (triple) \\
+P4 & $\arctan(x-2)$ & $x-\arctan(x-2)$ & $[-2,\,8]$ & $0$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Starting values: $[a,b]$ for bisection and false position, $a,b$ for secant, $x_0$ for Newton and fixed-point iteration, $a,\,(a+b)/2,\,b$ for M\"uller (complex arithmetic). The extra P1 M\"uller run starts at $(4,5,6)$. Each newly computed approximation counts as one iteration. A run stops at an exact zero or when $|x_n-x_{n-1}|<10^{-9}$ (bracketing methods compare successive trial points from the second trial on), with at most 200 updates. Status: \textsf{converged}, \textsf{max\_iter}, \textsf{diverged} (non-finite iterate or $|x_n|>10^{12}$), \textsf{failed} (division by zero), \textsf{no\_bracket}.
+
+\section{Algorithms}
+
+\begin{multicols}{2}\small
+\textbf{Bisection} (given $[a,b]$ with $f(a)f(b)<0$)
+\begin{enumerate}
+\item If $f(a)=0$ or $f(b)=0$ return that endpoint; if $f(a)f(b)>0$ return \textsf{no\_bracket}.
+\item Compute the midpoint $c_n=(a+b)/2$ and $f(c_n)$.
+\item If $f(c_n)=0$ or $n\ge2$ and $|c_n-c_{n-1}|<10^{-9}$, stop.
+\item If $f(a)f(c_n)<0$ set $b=c_n$, else $a=c_n$; go to 2.
+\end{enumerate}
+
+\textbf{False position} (same bracket test as bisection)
+\begin{enumerate}
+\item Check endpoints and the bracket as in bisection.
+\item Intersect the chord through $(a,f(a))$, $(b,f(b))$ with the axis: $c_n=\dfrac{a f(b)-b f(a)}{f(b)-f(a)}$.
+\item Stop as in bisection step 3.
+\item Replace the endpoint whose $f$ has the same sign as $f(c_n)$; go to 2.
+\end{enumerate}
+
+\textbf{Fixed-point iteration} (given $g$ with $g(r)=r$)
+\begin{enumerate}
+\item Start from $x_0$.
+\item Compute $x_{n}=g(x_{n-1})$.
+\item If $x_n$ is non-finite or $|x_n|>10^{12}$, return \textsf{diverged}.
+\item If $f(x_n)=0$ or $|x_n-x_{n-1}|<10^{-9}$, stop; else repeat 2.
+\end{enumerate}
+
+\textbf{Secant} (two starting points $x_0=a$, $x_1=b$)
+\begin{enumerate}
+\item If $f(x_n)=f(x_{n-1})$ return \textsf{failed} (division by zero).
+\item $x_{n+1}=x_n-f(x_n)\dfrac{x_n-x_{n-1}}{f(x_n)-f(x_{n-1})}$.
+\item Check divergence; stop if $f(x_{n+1})=0$ or the step is below $10^{-9}$.
+\item Drop the oldest point, keep the two newest; go to 1.
+\end{enumerate}
+
+\textbf{Newton--Raphson} (one start $x_0$, derivative $f'$)
+\begin{enumerate}
+\item If $f'(x_n)=0$ return \textsf{failed}.
+\item $x_{n+1}=x_n-f(x_n)/f'(x_n)$ (zero of the tangent line).
+\item Check divergence; stop if $f(x_{n+1})=0$ or the step is below $10^{-9}$; else repeat.
+\end{enumerate}
+Derivatives used: $3x^2-14x+20$, $-e^{-x}-5$, $3(x-5)^2$, $1/(1+(x-2)^2)$.
+
+\textbf{M\"uller} (three starts, complex arithmetic)
+\begin{enumerate}
+\item With $h_1=x_1-x_0$, $h_2=x_2-x_1$, $d_i$ the divided differences, set $A=\frac{d_2-d_1}{h_2+h_1}$, $B=Ah_2+d_2$, $C=f(x_2)$.
+\item $D=\sqrt{B^2-4AC}$ (complex root); pick $E=B\pm D$ with the larger $|E|$.
+\item $x_3=x_2-2C/E$ (root of the interpolating parabola nearest $x_2$).
+\item Check divergence; stop if $f(x_3)=0$ or $|x_3-x_2|<10^{-9}$.
+\item Shift $(x_0,x_1,x_2)\leftarrow(x_1,x_2,x_3)$; go to 1.
+\end{enumerate}
+\end{multicols}
+
+\section{Results}
+
+Each cell gives the iteration count, the residual $|f(x_n)|$ and the status. Final roots and steps for all runs are in Appendix~A.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & Bisection & False position & Fixed-point & Secant & Newton & M\"uller \\
+\midrule
+P1 & \cell{32}{2.91e-09}{converged} & \cell{43}{5.90e-09}{converged} & \cell{7}{7.11e-15}{converged} & \cell{8}{0}{converged} & \cell{\textbf{6}}{2.13e-14}{converged} & \cell{\textbf{6}}{0}{converged} \\
+P2 & \cell{30}{2.65e-09}{converged} & \cell{6}{1.70e-11}{converged} & \cell{13}{1.53e-10}{converged} & \cell{5}{0}{converged} & \cell{\textbf{4}}{0}{converged} & \cell{\textbf{4}}{1.11e-16}{converged} \\
+P3 & \cell{\textbf{32}}{4.26e-29}{converged} & \cell{200}{3.56e-04}{max\_iter} & \cell{5}{1.06e+54}{diverged} & \cell{69}{1.38e-26}{converged} & \cell{51}{3.86e-27}{converged} & \cell{64}{7.34e-27}{converged} \\
+P4 & \cell{34}{3.49e-10}{converged} & \cell{7}{0}{converged} & \cell{\textbf{5}}{0}{converged} & \cell{12}{0}{converged} & \cell{6}{1.57}{diverged} & \cell{12}{1.57}{diverged} \\
+\bottomrule
+\end{tabular}
+\caption{The 24 standard runs. Bold: converged method with the fewest iterations.}
+\end{table}
+
+\textbf{Extra P1 run (M\"uller from $4,5,6$).} Root $x=2.0-2.0i$ after 9 iterations, final step $3.18\times10^{-11}$, residual $0$, \textsf{converged}. The standard M\"uller run (start $1.5,\,3.25,\,5$) gave $x=3.000000000000001+0i$ with residual $0$ in 6 iterations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.495\linewidth]{../figures/steps_P1.pdf}\hfill
+\includegraphics[width=0.495\linewidth]{../figures/steps_P2.pdf}\\[2pt]
+\includegraphics[width=0.495\linewidth]{../figures/steps_P3.pdf}\hfill
+\includegraphics[width=0.495\linewidth]{../figures/steps_P4.pdf}
+\caption{Step size $|x_n-x_{n-1}|$ against iteration (log scale, zero steps omitted). Dashed line: tolerance $10^{-9}$. For bisection and false position the first step is at the second trial.}
+\end{figure}
+
+\section{Discussion}
+
+\subsection*{P1 --- cubic with real and complex roots}
+$f(x)=(x-3)(x^2-4x+8)$, so the roots are $3$ and $2\pm2i$. \textbf{Does the extra M\"uller start reach the same root? No.} From $1.5,3.25,5$ M\"uller found the real root $3.000000000000001$ (imaginary part $0$, residual $0$); from $4,5,6$ the first parabola already had a negative discriminant, so $x_1=3.375-0.781i$ left the real axis and the run converged to $2-2i$ (residual $0$, $|{\rm error}|=2\times10^{-15}$ against \texttt{numpy.roots}). Newton and M\"uller were fastest (6 iterations). Fixed-point iteration was almost as fast (7) because $g'(3)=1-f'(3)/5=1-5/5=0$, so near the root it behaves like a second-order method. False position was the slowest (43): $f''(x)=6x-14>0$ for $x>7/3$, so $f$ is convex around the root, the right end $b=5$ never moves, and the step shrinks only by the constant factor $0.615$ per iteration (Fig.~1).
+
+\subsection*{P2 --- exponential equation}
+\textbf{Newton vs.\ fixed point.} Newton needed 4 iterations, fixed point 13, both to the same root $0.16891597349\ldots$. Newton is quadratic: the ratios $s_{n+1}/s_n^2$ of successive steps were $0.058,\,0.073,\,0.072$, matching $|f''(r)/(2f'(r))|=0.0723$. Fixed-point iteration is linear: $|g'(r)|=e^{-r}/5=r\approx0.169$ (because $e^{-r}=5r$), and our step ratios settled at exactly $0.1689$. Since $g'(r)<0$ the iterates alternate around the root.
+
+\textbf{Secant vs.\ false position.} Both start from $0$ and $1$ and their first update is identical, $x_1=0.1775530175$. They first differ at \textbf{update 2}: $f(x_1)=-0.0504$ has the same sign as $f(1)$, so false position discards $b=1$ and keeps the bracket $[0,\,0.17755]$, giving $0.1690259166$; the secant method always discards the \emph{oldest} point ($x=0$) and uses $1$ and $0.17755$, giving $0.1684971093$. False position keeps a sign change (safe but one-sided); the secant method keeps the newest points (faster: 5 vs.\ 6 iterations here).
+
+\subsection*{P3 --- triple root}
+\textbf{Effect on Newton.} For $f=(x-5)^3$ Newton gives $x_{n+1}-5=\tfrac23(x_n-5)$ exactly, so convergence is only \emph{linear} with ratio $(m-1)/m=2/3$ for multiplicity $m=3$; every step ratio in our data is $0.6667$ and 51 iterations were needed, compared with 4 on P2. \textbf{Error vs.\ residual:} at $n=10$, $x_{10}=5.026012$, the actual error is $|x_{10}-5|=2.6\times10^{-2}$ but the residual is $|f(x_{10})|=1.76\times10^{-5}$; at the final iterate the error is $1.6\times10^{-9}$ while the residual is $3.9\times10^{-27}$ (residual $=$ error$^3$). A tiny residual therefore overstates the accuracy near a multiple root. All derivative-free fast methods also slowed down (secant 69, M\"uller 64), so \textbf{bisection was fastest} (32): its rate does not depend on $f'$. False position hit \textsf{max\_iter}: the flat cubic keeps $b=6.5$ fixed and the step was still $1.7\times10^{-4}$ after 200 updates. Fixed-point iteration diverged because $|g'(6.5)|=|1-3(1.5)^2|=5.75>1$.
+
+\subsection*{P4 --- arctangent equation}
+\textbf{Newton's first two updates.} At $x_0=0$: $f(0)=\arctan(-2)=-1.1071$ and the tangent slope is $f'(0)=1/5=0.2$, so $x_1=0+1.1071/0.2=5.5357$. At $x_1$: $f=1.2952$ and the slope is only $f'(5.5357)=0.0741$, so the tangent is even flatter and $x_2=5.5357-1.2952/0.0741=-11.9510$. Because $\arctan$ flattens away from the root, each tangent is flatter than the last and the iterates alternate sides with growing size ($281$, $-1.2\times10^5$, \dots), giving \textsf{diverged} at update 6. Newton converges for this $f$ only if $|x_0-2|$ is below about $1.39$; here it is $2$. \textbf{Bisection} cannot fail on a valid bracket and converged in exactly the predicted 34 iterations. \textbf{Fixed-point} iteration was the fastest (5): $g'(x)=\frac{(x-2)^2}{1+(x-2)^2}\in[0,1)$ and $g'(2)=0$, so the iterates increase monotonically to the root and the last one is exactly $2.0$ ($f=0$ stop). M\"uller also diverged: its first parabola (through $-2,3,8$) chose the root to the right of $8$, and on the flat tail each new parabola moved further out.
+
+\subsection*{Accuracy}
+All converged runs agree with the library roots to within $2.4\times10^{-9}$ (Appendix~B). Bracketing methods stop with an error near the tolerance ($\sim10^{-10}$--$10^{-9}$), while Newton, secant and M\"uller on simple roots finish at machine precision (residual $0$ or $\le2\times10^{-14}$) because their last step is far below $10^{-9}$. On P3 the residuals ($10^{-26}$--$10^{-29}$) look perfect, but the true errors are $3.5\times10^{-10}$ to $2.4\times10^{-9}$.
+
+\section{Research: Newton's method and the bisection method (T5)}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/diagram_newton.pdf}\hfill
+\includegraphics[width=0.48\linewidth]{figures/diagram_bisection.pdf}
+\caption{Left: two Newton steps on P1 from $x_0=4.2$; each new iterate is where the tangent meets the axis. Right: first four bisection intervals on P4; the half that keeps the sign change is kept.}
+\end{figure}
+
+\textbf{Newton's method.} Replace $f$ near $x_n$ by its tangent $f(x_n)+f'(x_n)(x-x_n)$ and take the zero of the tangent: $x_{n+1}=x_n-f(x_n)/f'(x_n)$. It needs one starting value, the derivative, and one $f$ and one $f'$ evaluation per step.
+
+\textbf{Bisection.} If $f$ is continuous and $f(a)f(b)<0$, the intermediate value theorem guarantees a root in $[a,b]$. Evaluate $f$ at the midpoint $c=(a+b)/2$ and keep the half on which $f$ still changes sign. It needs a bracket and only the sign of $f$; one $f$ evaluation per step.
+
+\textbf{Convergence result (Newton).} If $f\in C^2$, $f(r)=0$ and $f'(r)\neq0$, there is a $\delta>0$ such that for any $x_0\in[r-\delta,r+\delta]$ Newton's iterates converge to $r$ \cite[§2.3, Thm.~2.6]{burden}, and the convergence is quadratic: $|e_{n+1}|\approx\left|\frac{f''(r)}{2f'(r)}\right||e_n|^2$ \cite[§2.4]{burden}. If $r$ has multiplicity $m>1$, convergence is only linear with ratio $(m-1)/m$ \cite[§2.4]{burden}.
+\emph{Our data:} on P2 the measured constant was $0.072$ against the predicted $0.0723$, and the number of correct digits roughly doubled each step (steps $3\times10^{-1}$, $7\times10^{-3}$, $3\times10^{-6}$, $7\times10^{-13}$). On P3 ($m=3$) every step ratio was $2/3$, as the theory says. On P4 the hypothesis ``$x_0$ close enough'' fails, and Newton diverged.
+
+\textbf{Convergence result (bisection).} If $f$ is continuous on $[a,b]$ with $f(a)f(b)<0$, the midpoints satisfy $|c_n-r|\le (b-a)/2^n$ \cite[§2.1, Thm.~2.1]{burden}: linear convergence with ratio $1/2$, independent of $f$. In our code the step between successive midpoints is exactly $(b-a)/2^n$, so the stopping rule predicts $n=\lceil\log_2((b-a)/10^{-9})\rceil$.
+\emph{Our data:} predicted $32,\,30,\,32,\,34$ for P1--P4, and our runs took exactly $32,\,30,\,32,\,34$ iterations; the bisection lines in Fig.~1 are straight with slope $\log_{10}2$ per iteration on every problem, including the triple root.
+
+\textbf{Application of Newton's method: AC power-flow analysis.} Electric grid operators must find the bus voltages that balance the injected and consumed power at every node, a large non-linear system. Tinney and Hart showed that this AC power-flow problem can be solved efficiently by Newton's method, using an ordered (sparse) elimination of the Jacobian at each step \cite{tinney}; Newton--Raphson is still the standard power-flow algorithm taught in power-systems courses \cite{overbye}. Its quadratic convergence is why it is used, and our P4 run shows why a ``flat start'' close to the expected solution is used to start it.
+
+\textbf{Application of bisection: eigenvalues of symmetric tridiagonal matrices.} The number of sign changes in the Sturm sequence of $T-\lambda I$ counts how many eigenvalues of $T$ are below $\lambda$. This gives a sign-type test that can bracket any chosen eigenvalue, and bisection on $\lambda$ then finds it to any accuracy. Barth, Martin and Wilkinson published this procedure \cite{bmw}; it is implemented in the EISPACK routine \texttt{tridib} \cite{eispack}. Bisection is chosen because the guaranteed $(b-a)/2^n$ bound gives eigenvalues with a predictable accuracy, and any subset of eigenvalues can be computed independently.
+
+\textbf{Comparison.}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{2.6cm}p{6.6cm}p{6.6cm}@{}}
+\toprule
+ & Newton & Bisection \\
+\midrule
+Speed & Quadratic near a simple root (4 iterations on P2, 6 on P1); linear $2/3$ at the triple root (51 on P3). & Linear, ratio $1/2$: always $\approx30$--$34$ iterations here for $10^{-9}$. \\
+Reliability & Local: can diverge (P4) or fail if $f'(x_n)=0$. & Global: always converges once a sign change is bracketed; never failed in our runs. \\
+Starting information & One point $x_0$ near the root, plus the derivative $f'$. & An interval with $f(a)f(b)<0$; only the sign of $f$ is used, no derivative. \\
+Cost per step & One $f$ and one $f'$ evaluation. & One $f$ evaluation. \\
+\bottomrule
+\end{tabular}
+\end{table}
+Library solvers reflect this trade-off: SciPy offers \texttt{bisect}, described as ``slow but sure'' \cite{scipybisect}, and \texttt{newton}, which needs a starting point and uses the derivative when supplied \cite{scipynewton}.
+
+\section{Conclusion: which method when}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{8.2cm}p{7.6cm}@{}}
+\toprule
+Situation & Our choice \\
+\midrule
+Sign change known, reliability matters most & Bisection (guaranteed, predictable count) \\
+Simple root, good start, derivative easy & Newton (quadratic; P1, P2) \\
+Simple root, derivative hard to obtain & Secant (superlinear, no $f'$) \\
+Root of multiple multiplicity, or $f$ very flat near the root & Bisection (P3); Newton/secant slow down to linear \\
+Function that flattens far from the root ($\arctan$, sigmoid) & Bisection, or Newton started inside the convergence region (P4) \\
+Complex roots of a polynomial wanted & M\"uller (P1 extra start reached $2-2i$) \\
+A contraction $g$ with $|g'(r)|\ll1$ is available & Fixed-point iteration (P1, P4) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}\small
+\bibitem{burden} R.~L. Burden and J.~D. Faires, \emph{Numerical Analysis}, 9th ed., Brooks/Cole, Cengage Learning, 2011. Ch.~2: §2.1 The Bisection Method (Thm.~2.1), §2.3 Newton's Method and Its Extensions (Thm.~2.6), §2.4 Error Analysis for Iterative Methods.
+\bibitem{tinney} W.~F. Tinney and C.~E. Hart, ``Power flow solution by Newton's method,'' \emph{IEEE Transactions on Power Apparatus and Systems}, vol.~PAS-86, no.~11, pp.~1449--1460, 1967. doi:10.1109/TPAS.1967.291823.
+\bibitem{overbye} T.~J. Overbye, ECEN 615 Methods of Electric Power Systems Analysis, Lecture 4 (Power flow), Texas A\&M University, 2020. \url{https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2020/09/ECEN615_Fall2020_Lect4.pdf}
+\bibitem{bmw} W.~Barth, R.~S. Martin and J.~H. Wilkinson, ``Calculation of the eigenvalues of a symmetric tridiagonal matrix by the method of bisection,'' \emph{Numerische Mathematik}, vol.~9, pp.~386--393, 1967. doi:10.1007/BF02162154.
+\bibitem{eispack} EISPACK, routine \texttt{tridib}, Netlib. \url{https://www.netlib.org/eispack/tridib.f}
+\bibitem{scipybisect} SciPy documentation, \texttt{scipy.optimize.bisect}. \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.bisect.html}
+\bibitem{scipynewton} SciPy documentation, \texttt{scipy.optimize.newton}. \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.newton.html}
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{All 25 runs (\texttt{results.csv})}
+\begin{table}[H]
+\centering\footnotesize
+\input{results_table.tex}
+\end{table}
+
+\section{Verification with library solvers (\texttt{verify.py})}
+Reference roots: \texttt{scipy.optimize.brentq} (P1, P2, P4), exact value $5$ (P3), \texttt{numpy.roots} for $2\pm2i$.
+\begin{table}[H]
+\centering\footnotesize
+\input{verify_table.tex}
+\end{table}
+
+\section{AI-use statement}
+\textbf{Tool:} Claude Code (Anthropic, model Claude Opus 5.5).\\
+\textbf{Purpose:} adapting our method code to problems P2--P4 of set E and merging it into one file per method; writing \texttt{run\_all.py}, \texttt{plots.py}, \texttt{verify.py}; drafting the text, figures and slides of this report from our results.\\
+\textbf{Changes we made:} \textcolor{red}{[to be completed by the team: what you checked, rewrote or corrected yourselves]}
+
+\end{document}
